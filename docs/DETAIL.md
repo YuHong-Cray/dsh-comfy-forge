@@ -16,7 +16,7 @@ ComfyUI 在 GPU 机器上干活。
 | `video_generate` | 文生视频 / 图生视频，返回本地 mp4 | 否 |
 | `video_reference` | 从成片抽一帧做定妆图（需本机 ffmpeg） | 否 |
 
-同时注册 `video-forge` 技能，告诉模型何时用、提示词怎么写。
+同时注册 `comfy-forge` 技能，告诉模型何时用、提示词怎么写。
 
 ---
 
@@ -124,7 +124,7 @@ ComfyUI 在 GPU 机器上干活。
 ### 3.4 生成默认值
 
 `defaults.width` 1280、`height` 704、`seconds` 5、`fps` 24、`steps` 20、`cfg` 5、
-`negative`（中文负面词）、`outputDir` `output/video-forge`。
+`negative`（中文负面词）、`outputDir` `output/comfy-forge`。
 
 ---
 

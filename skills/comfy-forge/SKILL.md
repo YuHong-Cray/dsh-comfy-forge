@@ -1,5 +1,5 @@
 ---
-name: video-forge
+name: comfy-forge
 description: 部署并驱动 GPU 视频生成栈（ComfyUI + Wan 2.2）——环境体检、自动安装、文生视频、图生视频锁人物。
 ---
 

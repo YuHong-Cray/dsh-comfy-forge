@@ -1,23 +1,41 @@
 {
-  "name": "@local/dsh-video-forge",
-  "version": "1.1.0",
-  "private": true,
+  "name": "dsh-comfy-forge",
+  "version": "1.2.0",
   "type": "module",
-  "description": "Deploy and drive a GPU video-generation stack (ComfyUI + Wan 2.2) on a remote Linux host over SSH, then generate cinematic clips.",
+  "description": "Deploy and drive a self-hosted GPU video stack (ComfyUI + Wan 2.2) over SSH from DeepSeek Harness, then generate cinematic text-to-video and image-to-video clips.",
   "license": "MIT",
+  "author": {
+    "name": "wyh",
+    "email": "wuyuhong@ttyinfo.com"
+  },
+  "homepage": "https://github.com/YuHong-Cray/dsh-video-forge#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/YuHong-Cray/dsh-video-forge.git"
+  },
+  "bugs": {
+    "url": "https://github.com/YuHong-Cray/dsh-video-forge/issues"
+  },
   "keywords": [
     "dsh",
     "deepseek-harness",
+    "cordis",
     "plugin",
     "video",
-    "comfyui",
-    "wan",
+    "video-generation",
     "text-to-video",
     "image-to-video",
-    "ssh"
+    "comfyui",
+    "wan",
+    "ssh",
+    "self-hosted",
+    "gpu"
   ],
   "engines": {
     "node": ">=20"
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "exports": {
     ".": "./index.js",
@@ -31,7 +49,7 @@
     "workflows",
     "skills",
     "docs",
-    "locale/*.json",
+    "locale",
     "icon.svg",
     "README.md",
     "LICENSE"

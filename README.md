@@ -1,9 +1,47 @@
-# Video forge
+# dsh-comfy-forge
 
-在 GPU 机器上部署 ComfyUI + Wan 2.2，然后从 DSH 直接出片。
+在**你自己的 GPU 机器**上部署 ComfyUI + Wan 2.2，然后从 DeepSeek Harness 直接出片。
 
-- **部署**：SSH 体检 → 装 PyTorch（按卡选 CUDA 构建）→ 装 ComfyUI → 下权重 → 起服务，全程幂等
+DSH 本身不加载模型：它通过 **SSH 部署**、通过 **HTTP 排队**，ComfyUI 在目标机上干活。
+
+- **部署**：体检 → 装 PyTorch（按卡选 CUDA 构建）→ 装 ComfyUI → 下权重 → 起服务，全程幂等
 - **出片**：文生视频 / 图生视频（图生视频锁住人物，保证多镜头同一张脸）
+
+> 与 npm 上另一个 DSH 视频插件 `dsh-video-forge` 的区别：那个走**在线模型 API**（seedance / sora），
+> 本项目走**自建 ComfyUI + 本地权重**，适合有卡、要私有化、要控成本的场景。
+
+## 安装
+
+DSH 的插件管理接受 npm 包名、`github:` 规格或本地目录。任选其一：
+
+```bash
+# 从 npm（首次发布后可用）
+dsh-comfy-forge
+
+# 从 GitHub 源码
+github:YuHong-Cray/dsh-video-forge
+
+# 本地克隆目录
+link:C:\path\to\dsh-video-forge
+```
+
+然后：**设置 → 插件** 里打开 *Comfy video forge*，填写 `ssh.host` 和密码（或 `keyPath`）。
+
+## 快速开始
+
+1. 对模型说「检查一下视频环境」→ 走 `video_doctor`
+2. 「部署视频环境」→ `video_deploy(run)`，再用 `video_status` 轮询到 `DEPLOY_OK`
+3. 「生成一段 5 秒的咖啡店晨光镜头」→ `video_generate`
+
+## 工具
+
+| 工具 | 作用 |
+|---|---|
+| `video_doctor` | 只读体检：8 组 24 项条件，输出 `[ok]/[warn]/[fail]` |
+| `video_deploy` | `plan` 预览步骤；`run` 后台执行幂等部署 |
+| `video_status` | 部署日志尾部 + GPU 占用 + 服务健康 |
+| `video_generate` | 文生视频 / 图生视频，返回本地 mp4 |
+| `video_reference` | 从成片抽一帧做定妆图 |
 
 ## 部署前置条件（摘要）
 
@@ -23,30 +61,34 @@
 
 完整条件、参数影响与实测数据见 [docs/DETAIL.md](docs/DETAIL.md)。
 
-## 快速开始
+## 预设
 
-1. 在 **设置 → 插件** 里打开 Video forge，填 `ssh.host` 和密码（或 `keyPath`）
-2. 对模型说「检查一下视频环境」→ 走 `video_doctor`（会逐条核对上面的条件）
-3. 「部署视频环境」→ `video_deploy(run)`，再用 `video_status` 轮询到 `DEPLOY_OK`
-4. 「生成一段 5 秒的咖啡店晨光镜头」→ `video_generate`
+| 预设 | 权重 | 显存 | 帧率 | 模式 | 5 秒出片 |
+|---|---|---|---|---|---|
+| `wan22-ti2v-5b` | 17.5GB | 13.9GB | 24fps | T2V + I2V | **136 秒** |
+| `wan22-t2v-14b` | 44GB | 23.2GB | 16fps | 仅 T2V | **1032 秒** |
 
-## 本地目录安装（link）的注意点
+14B 是双噪声专家结构，靠两个 `KSamplerAdvanced` 在步数中点交接。
 
-以本地目录方式安装时，pnpm 只链接包本身、**不会安装它的依赖**，
-`ssh2` 会解析失败（`ERR_MODULE_NOT_FOUND`）。安装前先在插件目录里执行：
+## 已知限制
+
+- 只支持 Wan 2.2 预设，换模型需自备 API 格式工作流
+- 单卡生成，多卡不自动并行
+- 14B 没有图生视频权重
+- `video_reference` 需要本机有 ffmpeg
+- 写实人物镜头约 4 条挑 1 条，手部 / 杯子 / 侧脸最容易崩
+
+## 本地开发
+
+以 `link:` 方式安装时，pnpm 只链接包本身、不装依赖，`ssh2` 会报 `ERR_MODULE_NOT_FOUND`：
 
 ```bash
 cd dsh-video-forge
 npm install ssh2 --no-audit --no-fund
 ```
 
-然后再 `install_bundle`。装完如果仍报 import 失败，重新触发一次启用即可
-（`set_bundle enabled:true`）。
+从 npm 或 `github:` 规格安装则不需要这一步。
 
-## 验证状态
+## 许可
 
-- 自测脚本：`vf_selftest.mjs`（工作区根目录），覆盖配置归一化、帧数对齐、
-  工作流占位符类型、部署脚本片段、以及真实 SSH 探针
-- `video_doctor` 已按本文件的 8 个分组逐条实检（硬件 / 内存 / GPU / 磁盘 / 工具 / 出网 / 组件 / 端口）
-- 工具面（`video_doctor` 等）需要**新会话**才会出现在工具列表里
-- 插件详情页与图标的渲染未做视觉确认
+MIT

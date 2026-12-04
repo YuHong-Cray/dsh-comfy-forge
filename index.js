@@ -20,7 +20,7 @@ import { buildGraph } from './lib/workflows.js'
 import { plan, buildDeployScript, buildProbeScript } from './lib/deploy.js'
 
 const ROOT = dirname(fileURLToPath(import.meta.url))
-const SKILL_URL = new URL('./skills/video-forge/SKILL.md', import.meta.url)
+const SKILL_URL = new URL('./skills/comfy-forge/SKILL.md', import.meta.url)
 
 /** Tools depend on the registries only. */
 export const inject = ['tools', 'skills']
@@ -35,7 +35,7 @@ export const inject = ['tools', 'skills']
 export const Config = {
   '~standard': {
     version: 1,
-    vendor: 'dsh-video-forge',
+    vendor: 'dsh-comfy-forge',
     validate(value) {
       const cfg = normalize(value ?? {})
       if (!cfg.ssh.host) return { value }
@@ -157,7 +157,7 @@ export async function apply(ctx, rawConfig) {
 
       const result = await withSsh(cfg, async (client) => {
         const scriptPath = await writeTemp(buildDeployScript(cfg))
-        const logPath = `/root/video-forge-deploy.log`
+        const logPath = `/root/comfy-forge-deploy.log`
         return startDetached(client, scriptPath, logPath, { timeoutMs: 30000 })
       })
 
@@ -191,8 +191,8 @@ export async function apply(ctx, rawConfig) {
 
       const report = await withSsh(cfg, async (client) => {
         const parts = []
-        parts.push('### 部署日志 /root/video-forge-deploy.log')
-        parts.push(await tailLog(client, '/root/video-forge-deploy.log', lines))
+        parts.push('### 部署日志 /root/comfy-forge-deploy.log')
+        parts.push(await tailLog(client, '/root/comfy-forge-deploy.log', lines))
         parts.push('### GPU')
         const gpu = await exec(client, 'nvidia-smi --query-gpu=index,memory.used,utilization.gpu --format=csv,noheader 2>/dev/null | head -10', { timeoutMs: 30000 })
         parts.push(gpu.stdout.trim() || '(no nvidia-smi)')
@@ -342,14 +342,14 @@ export async function apply(ctx, rawConfig) {
   try {
     const content = stripFrontmatter(readFileSync(SKILL_URL, 'utf8'))
     ctx.skills.register({
-      name: 'video-forge',
+      name: 'comfy-forge',
       description:
         '部署并驱动 GPU 视频生成栈（ComfyUI + Wan 2.2）：环境体检、自动安装、文生视频、图生视频锁人物、抽帧做定妆图。当用户要做 AI 视频、需要本地/内网 GPU 出片、或要把一条镜头描述变成 mp4 时使用。',
       whenToUse: '用户要生成视频、要部署视频模型、要用定妆图保持人物一致、或问视频生成环境的安装条件时。',
       content,
     })
   } catch (error) {
-    console.warn('[video-forge] skill 未能加载:', error instanceof Error ? error.message : String(error))
+    console.warn('[comfy-forge] skill 未能加载:', error instanceof Error ? error.message : String(error))
   }
 }
 
