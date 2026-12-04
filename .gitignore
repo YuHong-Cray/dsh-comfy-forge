@@ -1,0 +1,18 @@
+# 依赖：本地 link 安装时用 `npm install ssh2` 生成，不入库
+node_modules/
+package-lock.json
+
+# 运行产物与日志
+*.log
+output/
+runs/
+
+# 编辑器 / 系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Python 旁路工具（若在同目录调试）
+__pycache__/
+*.pyc

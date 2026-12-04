@@ -1,0 +1,49 @@
+name: check
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: JavaScript syntax
+        shell: bash
+        run: |
+          set -e
+          for f in index.js lib/*.js; do
+            node --check "$f"
+            echo "ok  $f"
+          done
+
+      - name: JSON well-formed
+        shell: bash
+        run: |
+          set -e
+          for f in package.json locale/*.json workflows/*.json; do
+            node -e 'const fs=require("node:fs");JSON.parse(fs.readFileSync(process.argv[1],"utf8"))' "$f"
+            echo "ok  $f"
+          done
+
+      - name: Bundle manifest is installable
+        shell: bash
+        run: |
+          set -e
+          node -e '
+            const fs = require("node:fs")
+            const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"))
+            const patch = pkg.dsh && pkg.dsh.bundle && pkg.dsh.bundle.patch
+            if (!patch) throw new Error("package.json 缺少 dsh.bundle.patch")
+            if (!fs.existsSync(patch)) throw new Error(`patch 文件不存在: ${patch}`)
+            const text = fs.readFileSync(patch, "utf8")
+            if (!text.includes(pkg.name)) throw new Error("patch 里没有引用包名")
+            console.log(`ok  bundle ${pkg.name} -> ${patch}`)
+          '

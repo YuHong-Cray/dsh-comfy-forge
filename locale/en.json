@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Video forge",
+    "description": "Deploy ComfyUI and Wan 2.2 on a GPU host over SSH, then generate cinematic clips with text-to-video or image-to-video that keeps a character consistent across shots.",
+    "detail": "docs/DETAIL.md"
+  }
+}
