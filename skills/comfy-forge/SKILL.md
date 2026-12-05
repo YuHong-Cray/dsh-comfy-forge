@@ -73,18 +73,46 @@ description: 部署并驱动 GPU 视频生成栈（ComfyUI + Wan 2.2）——环
       → 之后所有镜头都带 image 参数
 ```
 
-## 提示词写法
+## 提示词：先查库，再动手
 
-英文比中文准。一条好提示词包含：
+**生成前必须先调用 `video_prompt`**，用具体动作或场景词检索。库里有 25 条经过组织的模板，
+直接照抄比自己即兴写一句 "cinematic" 强得多。
 
-1. **主体**：年龄、穿着、动作（"a woman in her mid-twenties wearing an oatmeal knit cardigan"）
-2. **场景**：地点、时间、天气（"by the window of a quiet cafe, early morning, misty street"）
-3. **光线**：方向与性质（"warm golden light from behind, rim light on her hair"）
-4. **镜头**：焦段与景深（"35mm prime, f/1.8, shallow depth of field"）
-5. **质感**：调色与颗粒（"warm low-contrast grade, subtle film grain, photorealistic"）
+```
+video_prompt  query="煎香肠"     → 拿到 food-sizzle-pan 的完整提示词
+video_generate template="food-sizzle-pan"
+```
 
-要写「逆光」而不是「光洒在她身上」——逆光是发丝轮廓光的物理成因。
-要写「镜头推近」时说明起止位置，否则模型容易做成变焦。
+模板里已经写好了运镜、光线、运动强度，`video_generate` 传 `template` 即可直接用；
+想加自己的内容就同时给 `prompt`，会拼在模板后面。
+
+### 七段结构
+
+```
+风格标签 → 主体与动作 → 神态/材质细节 → 背景层次 → 光线 → 运镜 → 质感收束
+```
+
+Wan2.2 的训练数据带有光线、构图、对比度、色调的结构化标注，所以这些维度不写出来，
+模型只能给你一个"大概像"的画面。
+
+### 唯一一条硬规则
+
+**动作必须是可拍摄的物理事件。**
+
+| ❌ 不work | ✅ work |
+|---|---|
+| sausages sway gently | oil droplets spitting upward, steam curling off the surface |
+| she smiles softly | the corners of her mouth lift, a breath moves her shoulders |
+| camera slowly moves | camera pushes in from chest height to a close-up |
+
+"轻微摆动""缓缓"这类描述，模型几乎不动，出来就是一张会抖的照片。
+要写**油花溅起、刀刃下行、手指按下、翅膀下扑**这种有明确起止的事件。
+
+### 其他要点
+
+- 英文比中文准。中文概念先翻成英文的摄影术语再写。
+- 「逆光」要明说——它是发丝轮廓光的物理成因，不是"光洒在身上"。
+- 推镜要写起止位置，否则模型容易做成变焦。
 
 ## 参数与代价
 

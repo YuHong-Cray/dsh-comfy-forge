@@ -10,6 +10,7 @@ ComfyUI 在 GPU 机器上干活。
 
 | 工具 | 作用 | 是否改动目标机 |
 |------|------|----------------|
+| `video_prompt` | **提示词库检索**：按动作/场景取回经过验证的模板 | 否 |
 | `video_doctor` | 体检：硬件、系统、依赖、出网、组件、端口、服务 | 否，只读 |
 | `video_deploy` | `plan` 预览步骤；`run` 后台执行幂等部署 | 是 |
 | `video_status` | 部署日志尾部 + GPU 占用 + 服务健康 | 否 |
@@ -20,11 +21,67 @@ ComfyUI 在 GPU 机器上干活。
 
 ---
 
-## 二、部署前置条件
+## 二、提示词库
+
+**这是本插件与"随便写一句 cinematic"的关键差异。**
+
+Wan2.2 的训练数据带有**光线、构图、对比度、色调**的结构化标注（官方 README 明示），
+所以提示词必须把这些维度写出来。官方示例本身也是长段落，不是一句话。
+
+库内 25 条模板，按 10 个类别组织：食物饮品、产品广告、人物、动物、自然风景、
+城市街景、动作运动、微距细节、室内空间、抽象概念。
+
+每条模板包含：
+
+| 字段 | 说明 |
+|------|------|
+| `prompt` | 完整英文提示词，按官方示例顺序组织 |
+| `camera` | 运镜（微距推近 / 环绕 / 后退跟拍 / 固定延时 …） |
+| `light` | 光线（侧逆光 / 柔光箱 / 黄金时刻 / 霓虹实用光 …） |
+| `motion` | 运动强度，标注动作类型 |
+| `tags` | 中英双语检索词 |
+
+### 提示词的七段结构
+
+```
+风格标签 → 主体与动作 → 神态/材质细节 → 背景层次 → 光线 → 运镜 → 质感收束
+```
+
+实例（`food-sizzle-pan`）：
+
+> Food commercial macro shot. **Thick pork sausages searing in a cast-iron pan, rendered fat
+> bubbling around the casings, tiny oil droplets spitting upward and catching the light,
+> dense steam curling off the surface.** Golden crust forming on the underside, moisture
+> beading on the skin. Shallow depth of field, background falls into warm kitchen bokeh.
+> Harsh warm side light rakes across the pan, specular highlights sliding over the oil.
+> Camera low and close, slow push-in on the sausages. Photorealistic, high detail,
+> appetizing warm tones.
+
+### 一条硬规则：动作必须是可拍摄的物理事件
+
+| 写法 | 结果 |
+|------|------|
+| ❌ "sausages sway gently" | 生成结果接近静态照片，只多了点抖动 |
+| ✅ "oil droplets spitting upward, steam curling off the surface" | 有真实的物理运动 |
+
+轻微摆动、轻微呼吸这类描述，模型几乎不动。要写**油花溅起、刀刃下行、手指按下、
+翅膀下扑**这种有明确起止的事件。
+
+### 用法
+
+```
+video_prompt  query="煎香肠"        → 返回命中模板与完整提示词
+video_generate template="food-sizzle-pan"   → 直接用库里的提示词生成
+video_generate template="..."  prompt="额外补充"  → 模板 + 补充拼接
+```
+
+---
+
+## 三、部署前置条件
 
 `video_doctor` 会逐条检查下面每一项，缺项会以 `[fail]` 或 `[warn]` 标出。
 
-### 2.1 硬件
+### 3.1 硬件
 
 | 项目 | 最低 | 推荐 | 说明 |
 |---|---|---|---|
@@ -42,7 +99,7 @@ ComfyUI 在 GPU 机器上干活。
 | `wan22-ti2v-5b` | 17.5GB | **13.9GB** | 16GB 卡可跑 |
 | `wan22-t2v-14b` | 44GB（含 5B） | **23.2GB** | 24GB 卡临界，32GB 舒适 |
 
-### 2.2 软件
+### 3.2 软件
 
 | 项目 | 要求 | 备注 |
 |---|---|---|
@@ -62,7 +119,7 @@ ComfyUI 在 GPU 机器上干活。
 - ❌ 不需要图形界面 / 显示器
 - ❌ 不需要 HuggingFace 可达——权重走 ModelScope
 
-### 2.3 部署环境条件
+### 3.3 部署环境条件
 
 | 条件 | 要求 | 不满足会怎样 |
 |---|---|---|
@@ -81,7 +138,7 @@ ComfyUI 在 GPU 机器上干活。
 如果机器上已有 vLLM / 训练任务占着卡，先用 `nvidia-smi` 看清占用，再决定是否停掉或换一张卡
 （改 `comfyui.gpuIndex`）。
 
-### 2.4 参数如何影响资源需求
+### 3.4 参数如何影响资源需求
 
 | 参数 | 提高后 | 影响 |
 |---|---|---|
@@ -92,16 +149,16 @@ ComfyUI 在 GPU 机器上干活。
 
 ---
 
-## 三、参数表
+## 四、参数表
 
-### 3.1 连接
+### 4.1 连接
 
 | 字段 | 说明 |
 |------|------|
 | `ssh.host` / `ssh.port` / `ssh.user` | 目标机 |
 | `ssh.password` / `ssh.keyPath` | 二选一；`keyPath` 指向私钥文件 |
 
-### 3.2 运行位置
+### 4.2 运行位置
 
 | 字段 | 默认 | 说明 |
 |------|------|------|
@@ -112,7 +169,7 @@ ComfyUI 在 GPU 机器上干活。
 | `comfyui.venvDir` | `/root/venv-comfy` | 独立 venv（避开 PEP 668） |
 | `comfyui.modelsDir` | `/root/models_wan` | 权重目录 |
 
-### 3.3 软件栈
+### 4.3 软件栈
 
 | 字段 | 默认 | 说明 |
 |------|------|------|
@@ -121,14 +178,14 @@ ComfyUI 在 GPU 机器上干活。
 | `stack.modelRepo` | `Comfy-Org/Wan_2.2_ComfyUI_Repackaged` | ModelScope 上的 ComfyUI 单文件权重 |
 | `stack.pipIndex` | 空 | 需要国内镜像时填 |
 
-### 3.4 生成默认值
+### 4.4 生成默认值
 
 `defaults.width` 1280、`height` 704、`seconds` 5、`fps` 24、`steps` 20、`cfg` 5、
 `negative`（中文负面词）、`outputDir` `output/comfy-forge`。
 
 ---
 
-## 四、部署做了什么
+## 五、部署做了什么
 
 1. **体检并校验**：GPU 数量与显存、内存、磁盘、git/curl/python、venv 模块、出网
 2. `git clone` ComfyUI（已存在则跳过）
@@ -143,7 +200,7 @@ ComfyUI 在 GPU 机器上干活。
 
 ---
 
-## 五、已知限制
+## 六、已知限制
 
 - **只支持 Wan 2.2 预设**。换其他模型需自备 API 格式工作流。
 - **单卡生成**，多卡不自动并行。
@@ -154,7 +211,7 @@ ComfyUI 在 GPU 机器上干活。
 
 ---
 
-## 六、实测配置（可作为对照基准）
+## 七、实测配置（可作为对照基准）
 
 ```
 8 × RTX 5090 32GB / 驱动 595.99.02

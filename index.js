@@ -18,6 +18,7 @@ import { connect, exec, startDetached, tailLog } from './lib/ssh.js'
 import * as comfy from './lib/comfy.js'
 import { buildGraph } from './lib/workflows.js'
 import { plan, buildDeployScript, buildProbeScript } from './lib/deploy.js'
+import { search as searchPrompts, format as formatPrompts, byId as promptById, CATEGORIES } from './lib/prompt-library.js'
 
 const ROOT = dirname(fileURLToPath(import.meta.url))
 const SKILL_URL = new URL('./skills/comfy-forge/SKILL.md', import.meta.url)
@@ -230,13 +231,31 @@ export async function apply(ctx, rawConfig) {
       fps: { type: 'integer', description: '帧率；省略时用预设原生帧率（5B 为 24，14B 为 16）。' },
       seed: { type: 'integer', description: '随机种子；固定它便于对比同一构图的多次抽卡。' },
       steps: { type: 'integer', description: '采样步数，默认 20。越高越慢。' },
+      template: {
+        type: 'string',
+        description: '提示词库模板 id（先用 video_prompt 检索）。给了模板可省略 prompt，直接使用库里的成熟提示词。',
+      },
       out: { type: 'string', description: '输出 mp4 路径；省略时写到设置里的 outputDir。' },
     },
     timeoutMs: 1800000,
     output: PLAIN_OUTPUT,
     async execute(args) {
-      const prompt = String(args.prompt ?? '').trim()
-      if (!prompt) throw new Error('prompt 不能为空')
+      let prompt = String(args.prompt ?? '').trim()
+      // 模板优先：库里的提示词经过组织，比即兴一句 cinematic 稳定得多
+      let templateNote = ''
+      if (args.template) {
+        const tpl = promptById(String(args.template))
+        if (!tpl) {
+          const near = searchPrompts(String(args.template)).slice(0, 3)
+          const hint = near.length
+            ? `相近的有：${near.map((n) => n.template.id).join('、')}`
+            : '用 video_prompt 先检索。'
+          throw new Error(`提示词库没有模板 "${args.template}"。${hint}`)
+        }
+        prompt = prompt ? `${tpl.prompt} ${prompt}` : tpl.prompt
+        templateNote = `模板：${tpl.id}（${tpl.summary}）`
+      }
+      if (!prompt) throw new Error('prompt 不能为空（也可以给 template）')
 
       const width = Number(args.width ?? cfg.defaults.width)
       const height = Number(args.height ?? cfg.defaults.height)
@@ -297,11 +316,39 @@ export async function apply(ctx, rawConfig) {
 
       return [
         `生成完成（${imagePath ? 'i2v' : 't2v'}）。`,
+        templateNote,
         `文件：${saved.path}`,
         `规格：${width}×${height}，${frames} 帧 @${fps}fps ≈ ${(frames / fps).toFixed(2)}s`,
         `种子：${seed}　步数：${steps}　耗时：${elapsed}s`,
         imagePath ? `定妆图：${imagePath}` : '',
       ].filter(Boolean).join('\n')
+    },
+  })
+
+  // ---------------------------------------------------------------- prompt
+  ctx.tools.register({
+    name: 'video_prompt',
+    description:
+      '从内置提示词库检索经过验证的视频提示词模板。库里的模板按 Wan 官方示例的写法组织（风格→主体动作→细节→背景→光线→运镜→质感），并标注运镜、光线与运动强度。用具体动作或场景词检索，例如「煎」「切开」「走路」「夜景」「微距」「猫」。生成视频前先查这个，比即兴写一句 cinematic 效果好得多。',
+    parameters: {
+      query: {
+        type: 'string',
+        required: true,
+        description: '检索词：具体的动作、场景、主体或情绪，中英文均可。',
+      },
+      limit: { type: 'integer', description: '返回条数，默认 3，最大 5。' },
+    },
+    timeoutMs: 30000,
+    output: PLAIN_OUTPUT,
+    async execute(args) {
+      const query = String(args.query ?? '').trim()
+      if (!query) throw new Error('query 不能为空')
+      const limit = Math.min(5, Math.max(1, Number(args.limit ?? 3)))
+      const results = searchPrompts(query)
+      const body = formatPrompts(results, limit)
+      if (results.length === 0) return body
+      const categories = [...new Set(results.map((r) => CATEGORIES[r.template.category]))].join('、')
+      return `检索「${query}」命中 ${results.length} 条（涉及：${categories}）\n\n${body}`
     },
   })
 
