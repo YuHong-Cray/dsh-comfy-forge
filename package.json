@@ -8,13 +8,13 @@
     "name": "wyh",
     "email": "wuyuhong@ttyinfo.com"
   },
-  "homepage": "https://github.com/YuHong-Cray/dsh-video-forge#readme",
+  "homepage": "https://github.com/YuHong-Cray/dsh-comfy-forge#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/YuHong-Cray/dsh-video-forge.git"
+    "url": "git+https://github.com/YuHong-Cray/dsh-comfy-forge.git"
   },
   "bugs": {
-    "url": "https://github.com/YuHong-Cray/dsh-video-forge/issues"
+    "url": "https://github.com/YuHong-Cray/dsh-comfy-forge/issues"
   },
   "keywords": [
     "dsh",
